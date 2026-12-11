@@ -41,10 +41,9 @@ service cloud.firestore {
         // DM board data is displayed on the public player-screen URL.
         // Only the campaign's owning DM may create, edit, or remove entries.
         function isCampaignDM(campaignId) {
-            let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
             return request.auth != null &&
-                   userDoc.data.campaigns is list &&
-                   userDoc.data.campaigns.hasAny([{ id: campaignId, DM: true }]);
+                   get(/databases/$(database)/documents/users/$(request.auth.uid)).data.campaigns is list &&
+                   get(/databases/$(database)/documents/users/$(request.auth.uid)).data.campaigns.hasAny([{ id: campaignId, DM: true }]);
         }
 
         match /campaigns/{campaignId}/DMBoard/{boardItemId} {
