@@ -264,7 +264,13 @@ const server = http.createServer(async (req, res) => {
                             return sendJSON(res, { error: "uid is required" }, 400);
                         }
 
-                        const targetUser = await firebase.auth.getUser(body.uid);
+                        const uid = typeof body.uid === "string" ? body.uid.trim() : "";
+
+                        if (!uid) {
+                            return sendJSON(res, { error: "A valid uid is required" }, 400);
+                        }
+
+                        const targetUser = await firebase.auth.getUser(uid);
                         const claims = targetUser.customClaims || {};
 
                         return sendJSON(res, {
@@ -274,6 +280,21 @@ const server = http.createServer(async (req, res) => {
                             }
                         });
                     } catch (e) {
+                        if (e.code === "auth/user-not-found") {
+                            console.warn("getUserClaims: Firebase Auth user not found for requested UID.");
+                            return sendJSON(res, {
+                                error: "This user no longer has a Firebase Authentication account.",
+                                code: "auth/user-not-found"
+                            }, 404);
+                        }
+
+                        if (e.code === "auth/invalid-uid") {
+                            return sendJSON(res, {
+                                error: "A valid Firebase Authentication UID is required.",
+                                code: e.code
+                            }, 400);
+                        }
+
                         console.error("getUserClaims error:", e);
                         return sendJSON(res, { error: e.message || String(e) }, 500);
                     }
